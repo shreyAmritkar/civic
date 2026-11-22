@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Sign up · CivicTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="auth">
+    <div class="wrap">
+      <div class="auth-side">
+        <h1>Report an issue in a few minutes</h1>
+        <p>A citizen account lets you file complaints and follow each one until it is fixed.</p>
+        <ul>
+          <li>Add photos or short videos as evidence.</li>
+          <li>See who is handling your complaint and when it is due.</li>
+          <li>Get an email and an in-app message at every step.</li>
+          <li>Confirm the fix yourself before the complaint closes.</li>
+        </ul>
+      </div>
+      <section class="panel" aria-labelledby="t">
+        <h2 id="t">Create your account</h2>
+        <p class="muted" style="margin-bottom:18px">It is free and takes under a minute.</p>
+        <form id="signup" class="form" novalidate>
+          <label class="field"><span>Full name</span><input name="name" autocomplete="name" required></label>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+          <label class="field"><span>Password</span>
+            <span class="pw"><input name="password" type="password" autocomplete="new-password" minlength="6" required><button type="button" aria-pressed="false">Show</button></span>
+            <small>At least 6 characters.</small>
+          </label>
+          <label class="field"><span>Confirm password</span><input name="confirm" type="password" autocomplete="new-password" required></label>
+          <p id="form-error" class="form-error" role="alert"></p>
+          <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+        </form>
+        <p class="alt">Already registered? <a href="/login.html">Log in</a></p>
+      </section>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="/common.js"></script>
+  <script src="/auth.js"></script>
+</body>
+</html>

@@ -22,7 +22,7 @@ public class SecurityConfig {
             @Value("${app.rate-limit.enabled:true}") boolean rateLimitEnabled) throws Exception {
         h.csrf(c -> c.disable()).sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(
-                        a -> a.requestMatchers("/", "/index.html", "/app.js", "/styles.css", "/api/auth/**").permitAll()
+                        a -> a.requestMatchers("/", "/*.html", "/*.js", "/*.css", "/api/auth/**").permitAll()
                                 .requestMatchers("/api/admin/**").hasRole("ADMIN").requestMatchers("/api/official/**")
                                 .hasAnyRole("OFFICIAL", "ADMIN").anyRequest().authenticated())
                 .addFilterBefore(f, UsernamePasswordAuthenticationFilter.class);

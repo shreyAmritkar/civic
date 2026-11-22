@@ -3,109 +3,60 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>CivicTrack</title>
+  <title>CivicTrack · Report it. Track it. Confirm it's fixed.</title>
+  <meta name="description" content="Report community issues, follow them until they are fixed, and confirm the fix yourself.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header>
-    <a class="brand" href="/">CivicTrack</a>
-    <span id="user"></span>
-    <button id="logout" hidden>Log out</button>
-  </header>
+  <header id="site-header"></header>
   <main>
-    <section id="auth" class="grid">
-      <article>
-        <h1>Report. Track. Verify.</h1>
-        <p>Community issues stay visible until citizens confirm they are resolved.</p>
-      </article>
-      <form id="login">
-        <h2>Sign in</h2>
-        <input name="email" type="email" placeholder="Email" required>
-        <input name="password" type="password" placeholder="Password" required>
-        <button>Sign in</button>
-        <p id="auth-error"></p>
-      </form>
-      <form id="register">
-        <h2>Create citizen account</h2>
-        <input name="name" placeholder="Full name" required>
-        <input name="email" type="email" placeholder="Email" required>
-        <input name="password" type="password" placeholder="Password (6+ characters)" required>
-        <button>Create account</button>
-      </form>
+    <section class="hero">
+      <div class="wrap">
+        <div>
+          <h1>Report it. Track it. Confirm it's fixed.</h1>
+          <p class="lead">Potholes, broken streetlights, uncollected garbage. File the complaint, follow it step by step, and close it only when you agree the problem is gone.</p>
+          <div class="cta">
+            <a class="btn btn-primary btn-lg" href="/signup.html">Report an issue</a>
+            <a class="btn btn-ghost btn-lg" href="/login.html">Log in</a>
+          </div>
+        </div>
+        <div class="sample" aria-label="Example of a complaint's progress">
+          <p class="tag">Example complaint</p>
+          <h3>Streetlight out on Park Road</h3>
+          <p class="muted small" style="margin:4px 0 20px">Electrical department · Due in 2 days</p>
+          <ol class="tracker" aria-label="Progress: In progress">
+            <li class="done">Submitted</li><li class="done">Assigned</li><li class="current" aria-current="step">In progress</li><li>Resolved</li><li>Verified</li>
+          </ol>
+        </div>
+      </div>
     </section>
 
-    <section id="app" hidden>
-      <div class="tabs">
-        <button data-view="citizen">My complaints</button>
-        <button data-view="official">Official desk</button>
-        <button data-view="admin">Admin desk</button>
+    <section class="band">
+      <div class="wrap">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li><h3>You report</h3><p>Describe the problem, mark the location and add photos.</p></li>
+          <li><h3>It is routed</h3><p>The right department and official are assigned, each with a deadline.</p></li>
+          <li><h3>Work gets done</h3><p>The official updates the status and you are notified each time.</p></li>
+          <li><h3>You confirm</h3><p>The complaint closes only after you verify the fix, or you reopen it.</p></li>
+        </ol>
       </div>
+    </section>
 
-      <section id="citizen" class="view">
-        <div class="grid">
-          <form id="new-complaint">
-            <h2>Report an issue</h2>
-            <input name="title" placeholder="Short title" required>
-            <textarea name="description" placeholder="Describe the issue and what you observed" required></textarea>
-            <select name="category">
-              <option>ROADS</option>
-              <option>WASTE</option>
-              <option>WATER</option>
-              <option>STREETLIGHTS</option>
-              <option>DRAINAGE</option>
-              <option>OTHER</option>
-            </select>
-            <select name="priority">
-              <option>LOW</option>
-              <option selected>MEDIUM</option>
-              <option>HIGH</option>
-              <option>URGENT</option>
-            </select>
-            <input name="location" placeholder="Location" required>
-            <input name="ward" placeholder="Ward (optional)">
-            <label class="meta">Photos or videos (optional, up to 5 files)
-              <input name="evidence" type="file" multiple
-                accept="image/jpeg,image/png,image/webp,video/mp4,video/webm,video/quicktime">
-            </label>
-            <button>Submit complaint</button>
-            <p id="upload-status" class="meta"></p>
-          </form>
-          <article>
-            <h2>Notifications</h2>
-            <div id="notifications"></div>
-          </article>
+    <section class="block">
+      <div class="wrap">
+        <h2>Built for everyone involved</h2>
+        <div class="roles">
+          <div><h3>Citizens</h3><p>File complaints, attach evidence and follow progress from your own dashboard.</p></div>
+          <div><h3>Officials</h3><p>See every complaint for your department, update its status and record what was done.</p></div>
+          <div><h3>Admins</h3><p>Assign complaints that could not be routed automatically and manage departments.</p></div>
         </div>
-        <h2>My reports</h2>
-        <div id="my-list" class="cards"></div>
-      </section>
-
-      <section id="official" class="view" hidden>
-        <h2>Department complaints</h2>
-        <div id="official-list" class="cards"></div>
-      </section>
-
-      <section id="admin" class="view" hidden>
-        <div class="grid">
-          <form id="new-department">
-            <h2>Create department</h2>
-            <input name="name" placeholder="Name" required>
-            <input name="categories" placeholder="Categories, e.g. ROADS, DRAINAGE" required>
-            <button>Save department</button>
-          </form>
-          <article>
-            <h2>Review queue</h2>
-            <p>Assign complaints that could not be routed automatically.</p>
-          </article>
-        </div>
-        <div id="admin-list" class="cards"></div>
-      </section>
-
-      <dialog id="detail">
-        <button class="close">×</button>
-        <div id="detail-body"></div>
-      </dialog>
+      </div>
     </section>
   </main>
-  <script src="/app.js"></script>
+  <footer id="site-footer"></footer>
+  <script src="/common.js"></script>
 </body>
 </html>

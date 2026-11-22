@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Log in · CivicTrack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="auth">
+    <div class="wrap">
+      <div class="auth-side">
+        <h1>Welcome back</h1>
+        <p>Sign in to see where your complaints stand, or to work the complaints assigned to you.</p>
+      </div>
+      <section class="panel" aria-labelledby="t">
+        <h2 id="t">Log in</h2>
+        <p class="muted" style="margin-bottom:18px">Use the email and password you registered with.</p>
+        <p id="notice" class="notice" hidden></p>
+        <form id="login" class="form" novalidate>
+          <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+          <label class="field"><span>Password</span>
+            <span class="pw"><input name="password" type="password" autocomplete="current-password" required><button type="button" aria-pressed="false">Show</button></span>
+          </label>
+          <p id="form-error" class="form-error" role="alert"></p>
+          <button class="btn btn-primary btn-lg" type="submit">Log in</button>
+        </form>
+        <p class="alt">New to CivicTrack? <a href="/signup.html">Create an account</a></p>
+      </section>
+    </div>
+  </main>
+  <footer id="site-footer"></footer>
+  <script src="/common.js"></script>
+  <script src="/auth.js"></script>
+</body>
+</html>
