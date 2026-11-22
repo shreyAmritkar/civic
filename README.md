@@ -491,6 +491,3 @@ Roadmap:
 | Windows Git Bash: `psql: ... No such file` with `docker exec -f /tmp/...` | Git Bash rewrites `/tmp` paths. Use the `< seed/seed.sql` form shown above. |
 | HTTP 429 while testing | You hit a rate limit. Wait for the `Retry-After` time, or set `RATE_LIMIT_ENABLED=false`. |
 
-## License
-
-Educational project. Add a license of your choice before sharing the code publicly.
