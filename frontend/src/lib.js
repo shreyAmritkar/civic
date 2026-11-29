@@ -1,23 +1,56 @@
 /* Plain helpers: storage, API calls, formatting, constants. No React in here. */
-const API = import.meta.env.VITE_API_URL ?? '';
 export const store = {
   get(k) { try { return localStorage.getItem(k); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, v); } catch { } },
   del(k) { try { localStorage.removeItem(k); } catch { } }
 };
 
+const API = import.meta.env.VITE_API_URL ?? '';
+const XHR = { 'X-Requested-With': 'fetch' };
+
+/* Access token lives only in memory. A reload clears it; AuthProvider restores it from the refresh cookie. */
+let accessToken = null;
+export const setAccessToken = t => { accessToken = t; };
+
+function send(path, opt = {}) {
+  const headers = { 'Content-Type': 'application/json', ...(accessToken ? { Authorization: 'Bearer ' + accessToken } : {}), ...(opt.headers || {}) };
+  return fetch(API + '/api' + path, { ...opt, headers, credentials: 'include' });
+}
+
+/* One refresh at a time: parallel callers share the same request. */
+let refreshing = null;
+export function refreshSession() {
+  refreshing ??= fetch(API + '/api/auth/refresh', { method: 'POST', credentials: 'include', headers: XHR })
+    .then(async r => { if (!r.ok) throw Error('expired'); const d = await r.json(); accessToken = d.token; return d; })
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+export async function logoutRequest() {
+  try { await fetch(API + '/api/auth/logout', { method: 'POST', credentials: 'include', headers: XHR }); } catch { }
+  accessToken = null;
+}
+
+function expire() {
+  accessToken = null;
+  store.del('hasSession');
+  window.location.href = '/login?reason=expired';
+  throw Error('Your session has expired. Please sign in again.');
+}
+// Spring answers an expired or invalid access token with an empty 403
+const looksExpired = (r, data) => r.status === 401 || (r.status === 403 && !data.error);
+
 export async function api(path, opt = {}) {
-  const token = store.get('token');
-  const headers = { 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}), ...(opt.headers || {}) };
-  const r = await fetch(API + '/api' + path, { ...opt, headers });
-  const data = await r.json().catch(() => ({}));
+  const isAuth = path.startsWith('/auth/');
+  let r = await send(path, opt);
+  let data = await r.json().catch(() => ({}));
+  if (!r.ok && !isAuth && accessToken && looksExpired(r, data)) {
+    try { await refreshSession(); } catch { expire(); }
+    r = await send(path, opt);                       // retry once with the new access token
+    data = await r.json().catch(() => ({}));
+    if (r.status === 401) expire();
+  }
   if (!r.ok) {
-    // Spring answers an expired or invalid token with an empty 403
-    if (token && !path.startsWith('/auth/') && (r.status === 401 || (r.status === 403 && !data.error))) {
-      store.del('token'); store.del('user');
-      window.location.href = '/login?reason=expired';
-      throw Error('Your session has expired. Please sign in again.');
-    }
     const msg = data.error && data.error !== 'Bad Request' ? data.error : (r.status === 400 ? 'Please check the details you entered.' : 'Something went wrong. Please try again.');
     throw Error(msg);
   }

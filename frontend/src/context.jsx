@@ -1,21 +1,36 @@
-import { createContext, useCallback, useContext, useState } from 'react';
-import { store } from './lib.js';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { store, setAccessToken, refreshSession, logoutRequest } from './lib.js';
 
 /* ---------- who is signed in ---------- */
 const AuthCtx = createContext(null);
 export const useAuth = () => useContext(AuthCtx);
 
-function readUser() { try { return JSON.parse(store.get('user') || 'null'); } catch { return null; } }
-
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => (store.get('token') ? readUser() : null));
+  const [user, setUser] = useState(null);
+  const [ready, setReady] = useState(false);
+
+  // On every page load the access token is gone, so ask the refresh cookie for a new one.
+  useEffect(() => {
+    if (!store.get('hasSession')) { setReady(true); return; }
+    refreshSession()
+      .then(d => setUser({ name: d.name, role: d.role }))
+      .catch(() => store.del('hasSession'))
+      .finally(() => setReady(true));
+  }, []);
+
   const signIn = res => {
-    store.set('token', res.token);
-    const u = { name: res.name, role: res.role };
-    store.set('user', JSON.stringify(u));
-    setUser(u);
+    setAccessToken(res.token);
+    store.set('hasSession', '1');
+    setUser({ name: res.name, role: res.role });
   };
-  const signOut = () => { store.del('token'); store.del('user'); setUser(null); };
+  const signOut = async () => {
+    await logoutRequest();
+    store.del('hasSession');
+    setUser(null);
+  };
+
+  // Wait until we know whether the cookie restored a session, so a reload doesn't bounce you to /login.
+  if (!ready) return <p className="loading">Loading…</p>;
   return <AuthCtx.Provider value={{ user, signIn, signOut }}>{children}</AuthCtx.Provider>;
 }
 
