@@ -13,11 +13,15 @@ public class User {
     public String name;
     @Column(nullable = false, unique = true)
     public String email;
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash")          // null for Google-only accounts
     public String passwordHash;
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     public Role role;
+    @Column(nullable = false)
+    public String provider = "LOCAL";        // LOCAL or GOOGLE
+    @Column(name = "provider_id")
+    public String providerId;                // Google "sub"
     @Column(name = "created_at", nullable = false)
     public Instant createdAt = Instant.now();
 }

@@ -5,7 +5,7 @@ export const store = {
   del(k) { try { localStorage.removeItem(k); } catch { } }
 };
 
-const API = import.meta.env.VITE_API_URL ?? '';
+export const API = import.meta.env.VITE_API_URL ?? '';
 const XHR = { 'X-Requested-With': 'fetch' };
 
 /* Access token lives only in memory. A reload clears it; AuthProvider restores it from the refresh cookie. */

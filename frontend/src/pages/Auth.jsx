@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { SiteHeader, SiteFooter } from '../ui.jsx';
 import { useAuth } from '../context.jsx';
-import { post } from '../lib.js';
+import { post, API } from '../lib.js';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -73,6 +73,7 @@ export default function Auth({ mode }) {
             <h2 id="t">{isLogin ? 'Log in' : 'Create your account'}</h2>
             <p className="muted" style={{ marginBottom: 18 }}>{isLogin ? 'Use the email and password you registered with.' : 'It is free and takes under a minute.'}</p>
             {isLogin && params.get('reason') === 'expired' && <p className="notice">Your session expired. Please sign in again.</p>}
+            {isLogin && params.get('reason') === 'oauth' && <p className="notice error">Google sign-in did not complete. Please try again or use your email and password.</p>}
             <form className="form" onSubmit={onSubmit} noValidate>
               {!isLogin && <label className="field"><span>Full name</span><input name="name" autoComplete="name" required /></label>}
               <label className="field"><span>Email</span><input name="email" type="email" autoComplete="email" required /></label>
@@ -84,6 +85,8 @@ export default function Auth({ mode }) {
               <p className="form-error" role="alert">{error}</p>
               <button className="btn btn-primary btn-lg" type="submit" disabled={busy}>{busy ? 'Please wait…' : isLogin ? 'Log in' : 'Create account'}</button>
             </form>
+            <p className="muted small" style={{ textAlign: 'center', margin: '16px 0' }}>or</p>
+            <a className="btn btn-ghost btn-lg" style={{ width: '100%' }} href={API + '/oauth2/authorization/google'}>Continue with Google</a>
             <p className="alt">
               {isLogin ? <>New to CivicTrack? <Link to="/signup">Create an account</Link></> : <>Already registered? <Link to="/login">Log in</Link></>}
             </p>

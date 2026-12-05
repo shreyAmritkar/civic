@@ -3,11 +3,15 @@ package com.civictrack.config;
 import com.civictrack.security.*;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.*;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.*;
 import org.springframework.security.config.http.*;
 import org.springframework.security.crypto.bcrypt.*;
 import org.springframework.security.crypto.password.*;
+import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
+import org.springframework.security.oauth2.client.web.DefaultOAuth2AuthorizationRequestResolver;
+import org.springframework.security.oauth2.client.web.OAuth2AuthorizationRequestCustomizers;
 import org.springframework.security.web.*;
 import org.springframework.security.web.authentication.*;
 import org.springframework.web.cors.*;
@@ -33,7 +37,24 @@ public class SecurityConfig {
         return s;
     }
 
+    /** Chain 1: only the Google redirect URLs. Uses a short-lived session to remember `state` and PKCE. */
     @Bean
+    @Order(1)
+    SecurityFilterChain oauthChain(HttpSecurity h, ClientRegistrationRepository clients, OAuth2SuccessHandler success,
+            @Value("${app.frontend-url}") String frontend) throws Exception {
+        var resolver = new DefaultOAuth2AuthorizationRequestResolver(clients, "/oauth2/authorization");
+        resolver.setAuthorizationRequestCustomizer(OAuth2AuthorizationRequestCustomizers.withPkce());
+        h.securityMatcher("/oauth2/**", "/login/oauth2/**")
+                .authorizeHttpRequests(a -> a.anyRequest().permitAll())
+                .oauth2Login(o -> o.authorizationEndpoint(e -> e.authorizationRequestResolver(resolver))
+                        .successHandler(success)
+                        .failureHandler((req, res, ex) -> res.sendRedirect(frontend + "/login?reason=oauth")));
+        return h.build();
+    }
+
+    /** Chain 2: the REST API, stateless with JWT, exactly as before. */
+    @Bean
+    @Order(2)
     SecurityFilterChain security(HttpSecurity h, JwtFilter f,
             @Value("${app.rate-limit.enabled:true}") boolean rateLimitEnabled) throws Exception {
         h.cors(Customizer.withDefaults()).csrf(c -> c.disable())

@@ -7,6 +7,7 @@ import com.civictrack.repository.*;
 import com.civictrack.security.*;
 import org.springframework.security.crypto.password.*;
 import org.springframework.stereotype.*;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -40,9 +41,44 @@ public class AuthService {
     public Session login(Login l) {
         User u = users.findByEmail(l.email().toLowerCase())
                 .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+        if (u.passwordHash == null)
+            throw new IllegalArgumentException("This account uses Google sign-in. Choose 'Continue with Google'.");
         if (!encoder.matches(l.password(), u.passwordHash))
             throw new IllegalArgumentException("Invalid email or password");
         return session(u);
+    }
+
+    /**
+     * Called by the OAuth success handler after Google has verified the user.
+     * Returns the raw refresh token for the cookie.
+     */
+    @Transactional
+    public String oauthLogin(String sub, String email, String name, boolean emailVerified) {
+        if (sub == null || email == null || !emailVerified)
+            throw new IllegalArgumentException("Google account email is not verified");
+        String mail = email.toLowerCase();
+
+        User u = users.findByProviderAndProviderId("GOOGLE", sub).orElse(null);
+        if (u == null) {
+            u = users.findByEmail(mail).orElse(null);
+            if (u != null) {
+                // Link to the existing account. Clear the password: the app never verified that email,
+                // so a password set by someone else must not survive the link.
+                u.provider = "GOOGLE";
+                u.providerId = sub;
+                u.passwordHash = null;
+            } else {
+                u = new User();
+                u.name = (name == null || name.isBlank()) ? mail.substring(0, mail.indexOf('@')) : name;
+                u.email = mail;
+                u.passwordHash = null;
+                u.role = Role.CITIZEN;                 // OAuth never creates officials or admins
+                u.provider = "GOOGLE";
+                u.providerId = sub;
+            }
+            users.save(u);
+        }
+        return refreshTokens.start(u.id);
     }
 
     public Session refresh(String rawRefresh) {

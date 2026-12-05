@@ -4,6 +4,7 @@ import { Brand } from '../ui.jsx';
 import { useAuth } from '../context.jsx';
 import { MyComplaints, Desk, Admin, Report } from './views.jsx';
 import { api, store, NAV, ROLE_LABEL, fmtDateTime, initials } from '../lib.js';
+import Account from './Account.jsx';
 
 function Notifications({ userName }) {
   const key = 'notesSeen:' + userName;
@@ -71,6 +72,7 @@ export default function Dashboard() {
           <Link className="brand" to="/app"><Brand /><span>CivicTrack</span></Link>
           <nav className="bar-links" aria-label="Main">
             {nav.map(([id, label]) => <NavLink key={id} to={'/app/' + id}>{label}</NavLink>)}
+            <NavLink to="/app/account">Account</NavLink>
           </nav>
           <div className="bar-end">
             <Notifications userName={user.name} />
@@ -86,6 +88,7 @@ export default function Dashboard() {
         <div className="wrap">
           <Routes>
             {nav.map(([id]) => { const View = VIEWS[id]; return <Route key={id} path={id} element={<View />} />; })}
+            <Route path="account" element={<Account />} />
             <Route path="*" element={<Navigate to={nav[0][0]} replace />} />
           </Routes>
         </div>
