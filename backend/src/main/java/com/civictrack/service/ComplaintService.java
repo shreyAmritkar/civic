@@ -9,6 +9,8 @@ import org.springframework.stereotype.*;
 import org.springframework.transaction.annotation.*;
 import java.time.*;
 import java.util.*;
+import org.springframework.data.domain.PageRequest;
+import com.civictrack.dto.*;
 
 @Service
 public class ComplaintService {
@@ -22,7 +24,7 @@ public class ComplaintService {
     private final OutboxService outbox;
 
     public ComplaintService(ComplaintRepository c, DepartmentRepository d, AssignmentRepository a, HistoryRepository h,
-            NotificationRepository n, JobScheduler s, AiClassificationJob j , OutboxService o) {
+            NotificationRepository n, JobScheduler s, AiClassificationJob j, OutboxService o) {
         complaints = c;
         departments = d;
         assignments = a;
@@ -109,7 +111,7 @@ public class ComplaintService {
         transitionInternal(c, input.status(), input.note(), actor);
         return c;
     }
-    
+
     private void transitionInternal(Complaint c, ComplaintStatus next, String note, User actor) {
         if (!allowed(c.status, next))
             throw new IllegalArgumentException("Invalid transition from " + c.status + " to " + next);
@@ -127,13 +129,17 @@ public class ComplaintService {
             emailCitizen(c, next, note);
     }
 
-    /** Queued in the outbox inside this transaction; the e-mail itself is sent later by a JobRunr worker. */
+    /**
+     * Queued in the outbox inside this transaction; the e-mail itself is sent later
+     * by a JobRunr worker.
+     */
     private void emailCitizen(Complaint c, ComplaintStatus next, String note) {
         String what = switch (next) {
             case SUBMITTED -> "was received";
             case ASSIGNED -> "has been assigned to the responsible department";
             case IN_PROGRESS -> "is now being worked on";
-            case RESOLVED -> "has been marked as resolved. Please open CivicTrack and confirm that the problem is really fixed";
+            case RESOLVED ->
+                "has been marked as resolved. Please open CivicTrack and confirm that the problem is really fixed";
             case VERIFIED -> "has been verified and closed";
             case REOPENED -> "has been reopened";
         };
@@ -158,18 +164,18 @@ public class ComplaintService {
         return complaints.findById(id).orElseThrow(() -> new NoSuchElementException("Complaint not found"));
     }
 
-    public List<Complaint> mine(User u) {
-        return complaints.findByCitizenIdOrderByCreatedAtDesc(u.id);
+    public List<ComplaintSummary> mine(User u) {
+        return complaints.summariesByCitizen(u.id, PageRequest.of(0, 100));
     }
 
-    public List<Complaint> department(User u) {
-        return assignments.findByOfficialIdAndActiveTrue(u.id).stream()
-                .flatMap(a -> complaints.findByDepartmentIdOrderByCreatedAtDesc(a.department.id).stream()).distinct()
+    public List<ComplaintSummary> department(User u) {
+        var ids = assignments.findByOfficialIdAndActiveTrue(u.id).stream().map(a -> a.department.id).distinct()
                 .toList();
+        return ids.isEmpty() ? List.of() : complaints.summariesByDepartments(ids, PageRequest.of(0, 100));
     }
 
-    public List<StatusHistory> history(UUID id) {
-        return history.findByComplaintIdOrderByCreatedAtAsc(id);
+    public List<HistoryView> history(UUID id) {
+        return history.viewsByComplaint(id);
     }
 
     private void record(Complaint c, ComplaintStatus from, ComplaintStatus to, String note, User actor) {

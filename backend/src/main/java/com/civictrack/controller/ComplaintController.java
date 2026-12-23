@@ -8,6 +8,8 @@ import jakarta.validation.*;
 import org.springframework.security.core.annotation.*;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
+import com.civictrack.dto.*;
+import org.springframework.data.domain.PageRequest;
 
 @RestController
 @RequestMapping("/api/complaints")
@@ -28,7 +30,7 @@ public class ComplaintController {
     }
 
     @GetMapping
-    public List<Complaint> mine(@AuthenticationPrincipal User u) {
+    public List<ComplaintSummary> mine(@AuthenticationPrincipal User u) {
         return service.mine(u);
     }
 
@@ -44,7 +46,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/{id}/history")
-    public List<StatusHistory> history(@PathVariable UUID id, @AuthenticationPrincipal User u) {
+    public List<HistoryView> history(@PathVariable UUID id, @AuthenticationPrincipal User u) {
         one(id, u);
         return service.history(id);
     }
@@ -56,7 +58,7 @@ public class ComplaintController {
     }
 
     @GetMapping("/notifications")
-    public List<Notification> notifications(@AuthenticationPrincipal User u) {
-        return notifications.findByUserIdOrderByCreatedAtDesc(u.id);
+    public List<NotificationView> notifications(@AuthenticationPrincipal User u) {
+        return notifications.recent(u.id, PageRequest.of(0, 20));
     }
 }

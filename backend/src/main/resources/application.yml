@@ -5,6 +5,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/civictrack}
     username: ${DB_USERNAME:civictrack}
     password: ${DB_PASSWORD:civictrack}
+    hikari:
+      maximum-pool-size: 30        # default is 10
+      minimum-idle: 10
+      connection-timeout: 5000     # fail in 5s instead of hanging 30s
+      leak-detection-threshold: 20000  # logs a stack trace for any connection held >20s
   mail:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
@@ -34,6 +39,9 @@ org:
   jobrunr:
     background-job-server:
       enabled: true
+      worker-count: 4              # default here is 192
+    jobs:
+      default-number-of-retries: 3
     dashboard:
       enabled: true
       port: 8000
@@ -65,7 +73,36 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   
 logging:
+  file:
+    name: logs/civictrack.log
+
+  logback:
+    rollingpolicy:
+      max-file-size: 8MB
+      max-history: 14
+      total-size-cap: 500MB
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{requestId}] %logger{20} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%X{requestId}] %logger{40} - %msg%n"
   level:
+    root: INFO
+    com.civictrack: INFO
     org.springframework.security: INFO 
 
-
+management:
+  server:
+    port: 9090                      # metrics on a separate port; never expose it publicly
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    enable:
+      hikaricp: true
+    tags:
+      application: civictrack

@@ -59,7 +59,7 @@ public class SecurityConfig {
             @Value("${app.rate-limit.enabled:true}") boolean rateLimitEnabled) throws Exception {
         h.cors(Customizer.withDefaults()).csrf(c -> c.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/**").permitAll()
+                .authorizeHttpRequests(a -> a.requestMatchers("/api/auth/**" , "/actuator/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/official/**").hasAnyRole("OFFICIAL", "ADMIN")
                         .anyRequest().authenticated())

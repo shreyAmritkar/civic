@@ -78,7 +78,7 @@ export default function Detail({ id, role, reloadList, onClose }) {
                   {history.map((x, i) => (
                     <li key={i}>
                       <strong>{STATUS_LABEL[x.toStatus] || x.toStatus}</strong>
-                      {x.actor?.name && <small> by {x.actor.name}</small>}
+                      {x.actorName && <small> by {x.actorName}</small>}
                       {x.note && <><br />{x.note}</>}
                       <br /><small>{fmtDateTime(x.createdAt)}</small>
                     </li>

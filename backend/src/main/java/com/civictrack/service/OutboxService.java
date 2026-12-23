@@ -8,12 +8,17 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.*;
 import java.time.*;
 import java.util.*;
+import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.PlatformTransactionManager;
 
 /**
  * Transactional outbox for e-mail notifications.
- * publish()  - called inside the business transaction, so the event exists if and only if the change committed
- * dispatch() - run by the dispatcher job: turns PENDING events into JobRunr jobs (and recovers lost ones)
- * prepare / markSent / recordFailure - used by NotificationWorker, each in its own short transaction
+ * publish() - called inside the business transaction, so the event exists if
+ * and only if the change committed
+ * dispatch() - run by the dispatcher job: turns PENDING events into JobRunr
+ * jobs (and recovers lost ones)
+ * prepare / markSent / recordFailure - used by NotificationWorker, each in its
+ * own short transaction
  */
 @Service
 public class OutboxService {
@@ -27,13 +32,18 @@ public class OutboxService {
 
     private final OutboxRepository outbox;
     private final JobScheduler scheduler;
+    private final TransactionTemplate tx;
 
-    public OutboxService(OutboxRepository o, JobScheduler s) {
+    public OutboxService(OutboxRepository o, JobScheduler s, PlatformTransactionManager tm) {
         outbox = o;
         scheduler = s;
+        tx = new TransactionTemplate(tm);
     }
 
-    /** MANDATORY: refuses to run outside a transaction, which would defeat the whole pattern. */
+    /**
+     * MANDATORY: refuses to run outside a transaction, which would defeat the whole
+     * pattern.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public void publish(String type, User recipient, Complaint complaint, String subject, String body) {
         OutboxEvent e = new OutboxEvent();
@@ -45,20 +55,24 @@ public class OutboxService {
         outbox.save(e);
     }
 
-    /** Returns how many events were handed to JobRunr. */
-    @Transactional
+    /** Not @Transactional: the claim commits (and frees its connection) before JobRunr is touched. */
     public int dispatch() {
-        outbox.requeueStuck(OutboxStatus.DISPATCHED, OutboxStatus.PENDING, Instant.now().minus(STUCK_AFTER));
-        List<OutboxEvent> batch = outbox.lockPending(BATCH_SIZE);
-        for (OutboxEvent e : batch) {
-            UUID id = e.id;
-            // Enqueue first, mark afterwards: a crash in between means a harmless duplicate job
-            // (the worker skips finished events), never a lost notification.
-            scheduler.<NotificationWorker>enqueue(w -> w.send(id));
-            e.status = OutboxStatus.DISPATCHED;
-            e.dispatchedAt = Instant.now();
-        }
-        return batch.size();
+        List<UUID> ids = tx.execute(status -> {
+            outbox.requeueStuck(OutboxStatus.DISPATCHED, OutboxStatus.PENDING,
+                    Instant.now().minus(STUCK_AFTER));
+            List<OutboxEvent> batch = outbox.lockPending(BATCH_SIZE);
+            Instant now = Instant.now();
+            List<UUID> out = new ArrayList<>(batch.size());
+            for (OutboxEvent e : batch) {
+                e.status = OutboxStatus.DISPATCHED;
+                e.dispatchedAt = now;
+                out.add(e.id);
+            }
+            return out;
+        });
+        if (ids != null && !ids.isEmpty())
+            scheduler.<NotificationWorker, UUID>enqueue(ids.stream(), (w, id) -> w.send(id));
+        return ids == null ? 0 : ids.size();
     }
 
     /** Empty when there is nothing (left) to send for this event. */
@@ -84,7 +98,10 @@ public class OutboxService {
         });
     }
 
-    /** Returns true when the event has used up its attempts and is now DEAD (no more retries). */
+    /**
+     * Returns true when the event has used up its attempts and is now DEAD (no more
+     * retries).
+     */
     @Transactional
     public boolean recordFailure(UUID id, String error) {
         OutboxEvent e = outbox.findById(id).orElse(null);

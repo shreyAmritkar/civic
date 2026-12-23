@@ -7,6 +7,7 @@ import jakarta.validation.*;
 import org.springframework.security.core.annotation.*;
 import org.springframework.web.bind.annotation.*;
 import java.util.*;
+import com.civictrack.dto.*;
 
 @RestController
 @RequestMapping("/api/official")
@@ -18,7 +19,7 @@ public class OfficialController {
     }
 
     @GetMapping("/complaints")
-    public List<Complaint> list(@AuthenticationPrincipal User u) {
+    public List<ComplaintSummary> list(@AuthenticationPrincipal User u) {
         return service.department(u);
     }
 
